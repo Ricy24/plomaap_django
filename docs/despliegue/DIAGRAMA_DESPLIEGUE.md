@@ -157,9 +157,9 @@ plomaaplb.158-247-126-81.nip.io {
 | L5 | SQLite | Fallback / tests en memoria | Suite unitaria por defecto |
 | G1 | GitHub backend | `Ricy24/plomaap_django`, ramas `main` / `dev_Andres` | PR, CODEOWNERS |
 | G2 | GitHub frontend | `plomaap_react_estable` | Repositorio separado; despliegue manual con Vercel CLI |
-| G3 | GitHub Actions | Workflow `Pruebas` | 7 jobs + `required`; ver sección 11 |
+| G3 | GitHub Actions | Workflows `Pruebas`, `Migraciones` y `Despliegue` | CI + validación de migraciones + CD; ver sección 11 |
 | G4 | Artefactos | `coverage.xml`, XLSX de entrega | `upload-artifact`; commit en `main` con `GIT_PUSH_TOKEN` |
-| OP1 | Operación | Vercel CLI, SSH, systemd, Docker Compose, migraciones, backups | Despliegue **manual**, sin CD automático |
+| OP1 | Operación | Vercel CLI, SSH, systemd, Docker Compose, migraciones, backups | Despliegue automático tras `Pruebas` en verde (también manual) |
 
 ---
 
@@ -259,7 +259,7 @@ backend_plomaap/
 ├── static/uploads/           # evidencias (se sirven en /static/uploads/...)
 ├── docs/despliegue/          # guías AWS, Vercel, Oracle, HAProxy
 ├── scripts/                  # verificación, mutación, informe
-└── .github/workflows/        # CI
+└── .github/workflows/        # CI (pruebas + migraciones) y CD (despliegue)
 ```
 
 ### AWS
@@ -404,15 +404,35 @@ Detalles relevantes:
 7. `mutacion`: `scripts/mutar_entrega.py --todo`.
 8. `informe`: genera XLSX, lo publica como artefacto y, en `main`, lo commitea con `[skip ci]`.
 9. `required`: gate que exige que todos los jobs anteriores pasen. Cobertura mínima 100 % sobre `api/utils` + `api/services`.
+10. En paralelo, `.github/workflows/migraciones.yml` valida las migraciones:
+    `makemigrations --check --dry-run`, `showmigrations`, `migrate` desde cero en
+    SQLite/PostgreSQL/MySQL, tipo `jsonb` de `appointments.evidence_photos` y
+    ciclo `migrate api zero` → `migrate`. Gate `migraciones-ok`.
 
-### 8.11 Despliegue
+### 8.11 CD (despliegue automático)
 
-No hay CD automático desde GitHub Actions. El despliegue es **manual**:
+`.github/workflows/despliegue.yml` se dispara con `workflow_run` cuando **Pruebas**
+termina en verde para un **push a `main`** (también con `workflow_dispatch` y
+destino/rama seleccionables). Está serializado con
+`concurrency: despliegue-produccion`.
+
+1. `preparar`: resuelve destinos (`todos`/`aws`/`oracle`/`vercel`), valida la rama y
+   comprueba qué secretos existen. Los destinos sin secretos se omiten con aviso;
+   solo falla si se eligió manualmente un destino concreto y le faltan secretos.
+2. `desplegar-aws`: primero comprueba el puerto 22; si el runner no lo alcanza,
+   omite AWS con aviso. Si hay conexión: `git fetch` + `reset --hard`,
+   `pip install`, `migrate --check`, `collectstatic`,
+   `systemctl restart plomaap plomaap2` y `nginx reload`.
+3. `desplegar-oracle`: `git fetch` + `reset --hard`, `docker compose build/up api`,
+   `migrate` con reintentos (espera a la BD) y `collectstatic`.
+4. `desplegar-vercel`: si existe `PRODUCTION_DATABASE_URL`, ejecuta `migrate`
+   contra Neon; luego `vercel deploy --prod`.
+5. Cada destino verifica `GET /api/health` con reintentos. `despliegue-ok` falla
+   si algún destino terminó en error.
+
+El **frontend** (`plomaap_react_estable`) y **HAProxy** siguen siendo manuales:
 
 - **Vercel frontend:** `npx vercel --prod --yes` en `plomaap_react_estable`.
-- **Vercel backend:** `npx vercel --prod --yes` en `backend_plomaap`.
-- **AWS:** `git pull` + `migrate` + `systemctl restart plomaap plomaap2`.
-- **Oracle:** `git pull` + `docker compose build api` + `docker compose up -d api`.
 - **HAProxy:** editar `haproxy.cfg` + `docker restart plomaap_haproxy`.
 
 ---
@@ -589,7 +609,7 @@ Estas observaciones son importantes para que el diagrama no dé una falsa sensac
 3. **Vercel no persiste evidencias.** El FS de la función es de solo lectura salvo `/tmp`. La subida de evidencia funciona en AWS/Oracle; los avatares van a Cloudinary. Si se quiere evidencia en Vercel, hay que usar Cloudinary/S3/Vercel Blob.
 4. **`plomaap_db` en Oracle es un respaldo no usado.** Oracle apunta a Neon; el contenedor pgvector sigue existiendo y consume recursos. Se puede apagar/eliminar si no se necesita.
 5. **PostgreSQL 16 de AWS está detenido.** No hay failover automático a esa base; la BD real es Neon. Si Neon cae, los tres backends pierden datos.
-6. **No hay CD automático.** GitHub Actions valida, pero el despliegue es manual (Vercel CLI/SSH/Docker). Riesgo de deriva entre entornos.
+6. **CD dependiente de secretos y health checks.** El despliegue automático solo cubre AWS, Oracle y el backend de Vercel; el frontend y HAProxy siguen siendo manuales. Si falta un secreto, el destino se omite (automático) o el workflow falla (manual). Un health check en rojo deja `despliegue-ok` en rojo aunque el proceso remoto haya arrancado.
 7. **El frontend usa la API de Vercel por defecto.** El LB global no se usa a menos que se cambie `VITE_API_URL` o un cliente apunte a `plomaaplb...nip.io`. El LB es útil para demos, pruebas de failover y clientes que quieran alta disponibilidad.
 8. **Vercel como backup del LB.** El README lo describe como backup lógico, pero la configuración HAProxy incluida solo declara `oracle` y `aws`. Verificar en el VPS si existe el `server vercel ... backup`; si no, el failover real es solo Oracle ↔ AWS.
 9. **Clientes Google distintos.** Vercel usa el cliente web (`...v932...`) y AWS el de Android (`...c94r...`). El login web contra AWS puede fallar por `aud`; alinear o aceptar varios audiences.
@@ -620,6 +640,8 @@ Estas observaciones son importantes para que el diagrama no dé una falsa sensac
 - [ ] `/api/intelligence/understand` responde (Gemini o fallback local).
 - [ ] El correo de verificación/reset llega por Zoho.
 - [ ] GitHub Actions está en verde y `required` pasa.
+- [ ] `migraciones.yml` está en verde y `migraciones-ok` pasa.
+- [ ] Tras mergear a `main`, `despliegue.yml` termina en verde y `despliegue-ok` pasa.
 - [ ] El XLSX de entrega se genera como artefacto.
 - [ ] `pg_dump` produce un archivo restaurable.
 - [ ] Las 18 tablas de dominio existen en Neon.
@@ -670,6 +692,6 @@ Estas observaciones son importantes para que el diagrama no dé una falsa sensac
 | Frontend Vercel | `docs/despliegue/vercel/frontend/vercel.json`, `env.production.example` |
 | Oracle/Caddy/HAProxy | `docs/despliegue/DESPLIEGUE_COMPLETO.md` (partes E y F) |
 | Docker local | `docker-compose.yml` |
-| CI/CD | `.github/workflows/pruebas.yml`, `scripts/*` |
+| CI/CD | `.github/workflows/pruebas.yml`, `.github/workflows/migraciones.yml`, `.github/workflows/despliegue.yml`, `scripts/*` |
 | Passkeys/rate limit/correo | `api/controllers/passkey_controller.py`, `api/utils/rate_limit.py`, `api/utils/email_utils.py` |
 | IA/embeddings | `api/services/embedding_provider.py`, `api/services/nlu_service.py`, `api/services/hybrid_search_service.py` |

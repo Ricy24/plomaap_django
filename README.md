@@ -96,6 +96,34 @@ git pull
 npx vercel --prod --yes
 ```
 
+### Automatización con GitHub Actions
+
+| Workflow | Archivo | Cuándo se ejecuta | Qué hace |
+|---|---|---|---|
+| **Pruebas** | `.github/workflows/pruebas.yml` | PR a `main`, push a `dev_Andres`/`main`, manual | Calidad, unitarias en SQLite/PostgreSQL/MySQL, integración, mutación e informe. Gate `required`. |
+| **Migraciones** | `.github/workflows/migraciones.yml` | Igual que Pruebas, manual | Detecta modelos sin migración (`makemigrations --check`), aplica las migraciones desde cero en SQLite/PostgreSQL/MySQL, verifica `appointments.evidence_photos` como `jsonb` y prueba la reversibilidad. Gate `migraciones-ok`. |
+| **Despliegue** | `.github/workflows/despliegue.yml` | Automático cuando un **push a `main`** deja **Pruebas en verde**; manual | Migra y despliega en AWS y Oracle (SSH/Docker), migra la base remota y despliega Vercel, y valida `/api/health`. Gate `despliegue-ok`. |
+
+El flujo normal es: **PR → Pruebas + Migraciones en verde → merge a `main` → Despliegue automático**.
+Si un destino no tiene secretos configurados se omite con un aviso (también en `destino=todos`); si eliges manualmente un destino concreto y le faltan secretos, el workflow falla indicando qué falta. AWS se omite si el runner no puede alcanzar el puerto 22.
+Los despliegues están serializados (un solo `Despliegue` a la vez) y usan los *environments* `produccion-aws`, `produccion-oracle` y `produccion-vercel` (permiten aprobaciones manuales).
+
+Secretos necesarios en **Settings → Secrets and variables → Actions**:
+
+| Destino | Secretos |
+|---|---|
+| AWS | `AWS_HOST`, `AWS_USER`, `AWS_SSH_KEY`, `AWS_APP_DIR` |
+| Oracle | `ORACLE_HOST`, `ORACLE_USER`, `ORACLE_SSH_KEY`, `ORACLE_APP_DIR` |
+| Vercel | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` |
+| Migración remota (Vercel) | `PRODUCTION_DATABASE_URL` (host `-pooler` de Neon) |
+
+Lanzamiento manual:
+
+```bash
+gh workflow run despliegue.yml -f destino=todos -f ref=main -f migrar=true
+gh workflow run migraciones.yml
+```
+
 ### Variables de entorno (producción)
 
 - **AWS / local**: `DATABASE_URL` (host directo de Neon), `DEBUG=False`,

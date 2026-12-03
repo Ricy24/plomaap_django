@@ -160,6 +160,17 @@ forma manual (`workflow_dispatch`).
 | `informe` | genera `informe_entrega.xlsx` y lo publica como artefacto |
 | `required` | agregador: falla si cualquier check anterior falló |
 
+Las migraciones se validan en un workflow aparte,
+[`.github/workflows/migraciones.yml`](.github/workflows/migraciones.yml): comprueba
+que no falten migraciones (`makemigrations --check`), las aplica desde cero en
+SQLite, PostgreSQL 17 + pgvector y MySQL 8.4, verifica que
+`appointments.evidence_photos` quede como `jsonb` y prueba el ciclo
+`migrate api zero` → `migrate`. Su gate es `migraciones-ok`.
+
+El despliegue vive en [`.github/workflows/despliegue.yml`](.github/workflows/despliegue.yml)
+y se ejecuta automáticamente cuando un push a `main` deja `Pruebas` en verde
+(también se puede lanzar a mano con `workflow_dispatch`).
+
 `main` está protegida con estos ajustes, así que **no se puede mergear nada sin
 que el pipeline pase**:
 

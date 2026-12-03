@@ -1,0 +1,180 @@
+name: Migraciones
+
+# Validación de migraciones de Django en los tres motores soportados.
+#
+# Se ejecuta en cada PR a main, en cada push a main/dev_Andres y a mano.
+# No toca ninguna base de datos real: los servicios PostgreSQL/MySQL son
+# contenedores efímeros del propio runner.
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [dev_Andres, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: migraciones-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SECRET_KEY: test-secret-key
+  JWT_SECRET_KEY: test-jwt-secret-key
+  DEBUG: 'True'
+  PYTHONWARNINGS: ignore
+
+jobs:
+  modelos:
+    name: migraciones-pendientes
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DB_ENGINE: sqlite
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Comprobar el sistema Django
+        run: python manage.py check
+      - name: No debe haber migraciones sin generar
+        run: python manage.py makemigrations --check --dry-run --verbosity 2
+      - name: El grafo de migraciones debe ser válido
+        run: python manage.py showmigrations api
+      - name: Mostrar el plan de migraciones
+        run: python manage.py migrate --plan
+
+  sqlite:
+    name: migrar-sqlite
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DB_ENGINE: sqlite
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Aplicar todas las migraciones desde cero
+        run: python manage.py migrate --noinput
+      - name: No deben quedar migraciones pendientes
+        run: python manage.py migrate --check
+      - name: Reaplicar desde cero (reversibilidad)
+        run: |
+          python manage.py migrate api zero --noinput
+          python manage.py migrate --noinput
+          python manage.py migrate --check
+
+  postgres:
+    name: migrar-postgres
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_DB: plomapp_migraciones
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d plomapp_migraciones"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres@localhost:5432/plomapp_migraciones
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Aplicar todas las migraciones desde cero
+        run: python manage.py migrate --noinput
+      - name: No deben quedar migraciones pendientes
+        run: python manage.py migrate --check
+      - name: Verificar que evidence_photos quedó como jsonb
+        run: |
+          python manage.py shell -c "from django.db import connection; cur = connection.cursor(); cur.execute(\"SELECT data_type FROM information_schema.columns WHERE table_name='appointments' AND column_name='evidence_photos'\"); row = cur.fetchone(); assert row and row[0] == 'jsonb', row; print('OK: appointments.evidence_photos es', row[0])"
+      - name: Reaplicar desde cero (reversibilidad)
+        run: |
+          python manage.py migrate api zero --noinput
+          python manage.py migrate --noinput
+          python manage.py migrate --check
+
+  mysql:
+    name: migrar-mysql
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: plomapp_migraciones
+          MYSQL_ROOT_HOST: '%'
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: mysql://root:root@127.0.0.1:3306/plomapp_migraciones
+      DB_ENGINE: mysql
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Aplicar todas las migraciones desde cero
+        run: python manage.py migrate --noinput
+      - name: No deben quedar migraciones pendientes
+        run: python manage.py migrate --check
+
+  ok:
+    name: migraciones-ok
+    if: always()
+    needs: [modelos, sqlite, postgres, mysql]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verificar que la validación de migraciones pasó
+        run: |
+          echo "migraciones-pendientes=${{ needs.modelos.result }}"
+          echo "migrar-sqlite=${{ needs.sqlite.result }}"
+          echo "migrar-postgres=${{ needs.postgres.result }}"
+          echo "migrar-mysql=${{ needs.mysql.result }}"
+          test "${{ needs.modelos.result }}" = "success"
+          test "${{ needs.sqlite.result }}" = "success"
+          test "${{ needs.postgres.result }}" = "success"
+          test "${{ needs.mysql.result }}" = "success"

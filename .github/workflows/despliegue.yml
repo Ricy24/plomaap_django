@@ -1,0 +1,343 @@
+name: Despliegue
+
+# Despliegue automatizado de producción.
+#
+# Se dispara solo cuando un push a main deja el workflow "Pruebas" en verde.
+# También se puede lanzar a mano indicando el destino y la rama.
+#
+# Secretos necesarios (los destinos sin secretos se omiten):
+#   AWS:    AWS_HOST, AWS_USER, AWS_SSH_KEY, AWS_APP_DIR
+#   Oracle: ORACLE_HOST, ORACLE_USER, ORACLE_SSH_KEY, ORACLE_APP_DIR
+#   Vercel: VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID
+#   Base:   PRODUCTION_DATABASE_URL (migraciones antes del deploy de Vercel)
+
+on:
+  workflow_run:
+    workflows: [Pruebas]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      destino:
+        description: Destino(s) del despliegue
+        type: choice
+        options:
+          - todos
+          - aws
+          - oracle
+          - vercel
+        default: todos
+      ref:
+        description: Rama a desplegar
+        type: string
+        default: main
+      migrar:
+        description: Ejecutar migraciones durante el despliegue
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: despliegue-produccion
+  cancel-in-progress: false
+
+jobs:
+  preparar:
+    name: preparar
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push')
+    outputs:
+      ref: ${{ steps.config.outputs.ref }}
+      migrar: ${{ steps.config.outputs.migrar }}
+      aws: ${{ steps.config.outputs.aws }}
+      oracle: ${{ steps.config.outputs.oracle }}
+      vercel: ${{ steps.config.outputs.vercel }}
+      hay_db_remota: ${{ steps.config.outputs.hay_db_remota }}
+    steps:
+      - name: Resolver destinos y comprobar secretos
+        id: config
+        env:
+          DESTINO: ${{ github.event.inputs.destino || 'todos' }}
+          REF_MANUAL: ${{ github.event.inputs.ref || '' }}
+          MIGRAR: ${{ github.event.inputs.migrar || 'true' }}
+          REF_AUTOMATICO: ${{ github.event.workflow_run.head_branch || '' }}
+          HAY_AWS: ${{ secrets.AWS_HOST != '' && secrets.AWS_USER != '' && secrets.AWS_SSH_KEY != '' && secrets.AWS_APP_DIR != '' }}
+          HAY_ORACLE: ${{ secrets.ORACLE_HOST != '' && secrets.ORACLE_USER != '' && secrets.ORACLE_SSH_KEY != '' && secrets.ORACLE_APP_DIR != '' }}
+          HAY_VERCEL: ${{ secrets.VERCEL_TOKEN != '' && secrets.VERCEL_ORG_ID != '' && secrets.VERCEL_PROJECT_ID != '' }}
+          HAY_DB_REMOTA: ${{ secrets.PRODUCTION_DATABASE_URL != '' }}
+        run: |
+          set -euo pipefail
+
+          destino="${DESTINO:-todos}"
+          ref="${REF_MANUAL:-${REF_AUTOMATICO:-main}}"
+          migrar="${MIGRAR:-true}"
+
+          if ! [[ "$ref" =~ ^[A-Za-z0-9._/-]+$ ]]; then
+            echo "::error::La rama '$ref' no es válida."
+            exit 1
+          fi
+
+          aws=false
+          oracle=false
+          vercel=false
+          case "$destino" in
+            todos) aws=true; oracle=true; vercel=true ;;
+            aws) aws=true ;;
+            oracle) oracle=true ;;
+            vercel) vercel=true ;;
+            *)
+              echo "::error::Destino no válido: $destino"
+              exit 1
+              ;;
+          esac
+
+          faltan=""
+          if [ "$aws" = true ] && [ "$HAY_AWS" != true ]; then
+            if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ "$destino" != "todos" ]; then
+              faltan="$faltan AWS"
+            else
+              aws=false
+              echo "::warning::AWS omitido: faltan AWS_HOST/AWS_USER/AWS_SSH_KEY/AWS_APP_DIR."
+            fi
+          fi
+          if [ "$oracle" = true ] && [ "$HAY_ORACLE" != true ]; then
+            if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ "$destino" != "todos" ]; then
+              faltan="$faltan Oracle"
+            else
+              oracle=false
+              echo "::warning::Oracle omitido: faltan ORACLE_HOST/ORACLE_USER/ORACLE_SSH_KEY/ORACLE_APP_DIR."
+            fi
+          fi
+          if [ "$vercel" = true ] && [ "$HAY_VERCEL" != true ]; then
+            if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ "$destino" != "todos" ]; then
+              faltan="$faltan Vercel"
+            else
+              vercel=false
+              echo "::warning::Vercel omitido: faltan VERCEL_TOKEN/VERCEL_ORG_ID/VERCEL_PROJECT_ID."
+            fi
+          fi
+
+          if [ -n "$faltan" ]; then
+            echo "::error::Faltan secretos para desplegar en:$faltan"
+            exit 1
+          fi
+          if [ "$aws" = false ] && [ "$oracle" = false ] && [ "$vercel" = false ]; then
+            echo "::warning::No hay destinos configurados; no se desplegará nada."
+          fi
+          if [ "$migrar" = true ] && [ "$HAY_DB_REMOTA" != true ]; then
+            echo "::warning::PRODUCTION_DATABASE_URL no configurada: Vercel desplegará sin migrar la base remota."
+            echo "> Aviso: \`PRODUCTION_DATABASE_URL\` no configurada; Vercel desplegará sin migrar la base remota." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+          {
+            echo "ref=$ref"
+            echo "migrar=$migrar"
+            echo "aws=$aws"
+            echo "oracle=$oracle"
+            echo "vercel=$vercel"
+            echo "hay_db_remota=$HAY_DB_REMOTA"
+          } >> "$GITHUB_OUTPUT"
+
+          {
+            echo "## Despliegue PlomApp"
+            echo ""
+            echo "| Dato | Valor |"
+            echo "|---|---|"
+            echo "| Rama | \`$ref\` |"
+            echo "| Migrar | \`$migrar\` |"
+            echo "| AWS | \`$aws\` |"
+            echo "| Oracle | \`$oracle\` |"
+            echo "| Vercel | \`$vercel\` |"
+            echo "| URL de migración remota | \`$HAY_DB_REMOTA\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  aws:
+    name: desplegar-aws
+    needs: preparar
+    if: needs.preparar.outputs.aws == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: produccion-aws
+      url: https://plomaap.duckdns.org/api/health
+    steps:
+      - name: Comprobar conectividad SSH con AWS
+        id: conectividad
+        env:
+          AWS_HOST: ${{ secrets.AWS_HOST }}
+        run: |
+          if timeout 10 bash -c "cat < /dev/null > /dev/tcp/$AWS_HOST/22" 2>/dev/null; then
+            echo "disponible=true" >> "$GITHUB_OUTPUT"
+            echo "AWS responde por SSH en el puerto 22."
+          else
+            echo "disponible=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::AWS no responde por SSH (puerto 22). Se omite este destino; Oracle y Vercel continúan."
+          fi
+      - name: Actualizar código, migrar y reiniciar AWS
+        if: steps.conectividad.outputs.disponible == 'true'
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.AWS_HOST }}
+          username: ${{ secrets.AWS_USER }}
+          key: ${{ secrets.AWS_SSH_KEY }}
+          command_timeout: 25m
+          script: |
+            set -euo pipefail
+            REF="${{ needs.preparar.outputs.ref }}"
+            cd "${{ secrets.AWS_APP_DIR }}"
+            git fetch --prune origin
+            git checkout -B "$REF" "origin/$REF"
+            git reset --hard "origin/$REF"
+            ./venv/bin/pip install -r requirements.txt
+            if [ "${{ needs.preparar.outputs.migrar }}" = "true" ]; then
+              ./venv/bin/python manage.py migrate --noinput
+              ./venv/bin/python manage.py migrate --check
+            fi
+            ./venv/bin/python manage.py collectstatic --noinput
+            sudo systemctl restart plomaap plomaap2
+            sudo systemctl reload nginx
+      - name: Verificar salud de AWS
+        if: steps.conectividad.outputs.disponible == 'true'
+        run: |
+          for intento in $(seq 1 18); do
+            echo "Intento $intento/18: https://plomaap.duckdns.org/api/health"
+            if curl -fsS https://plomaap.duckdns.org/api/health; then
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::AWS no respondió con /api/health después del despliegue."
+          exit 1
+
+  oracle:
+    name: desplegar-oracle
+    needs: preparar
+    if: needs.preparar.outputs.oracle == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: produccion-oracle
+      url: https://lifeosandres.duckdns.org/plomaap-api/api/health
+    steps:
+      - name: Actualizar código, migrar y reiniciar Oracle
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.ORACLE_HOST }}
+          username: ${{ secrets.ORACLE_USER }}
+          key: ${{ secrets.ORACLE_SSH_KEY }}
+          command_timeout: 25m
+          script: |
+            set -euo pipefail
+            REF="${{ needs.preparar.outputs.ref }}"
+            cd "${{ secrets.ORACLE_APP_DIR }}"
+            git -C backend fetch --prune origin
+            git -C backend checkout -B "$REF" "origin/$REF"
+            git -C backend reset --hard "origin/$REF"
+            docker compose build api
+            docker compose up -d api
+            if [ "${{ needs.preparar.outputs.migrar }}" = "true" ]; then
+              intentos=0
+              until docker compose exec -T api python manage.py migrate --noinput; do
+                intentos=$((intentos + 1))
+                if [ "$intentos" -ge 12 ]; then
+                  echo "La migración no terminó después de 12 intentos." >&2
+                  exit 1
+                fi
+                echo "Base de datos aún no disponible; reintento $intentos/12 en 10s..."
+                sleep 10
+              done
+              docker compose exec -T api python manage.py migrate --check
+            fi
+            docker compose exec -T api python manage.py collectstatic --noinput
+      - name: Verificar salud de Oracle
+        run: |
+          for intento in $(seq 1 18); do
+            echo "Intento $intento/18: https://lifeosandres.duckdns.org/plomaap-api/api/health"
+            if curl -fsS https://lifeosandres.duckdns.org/plomaap-api/api/health; then
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::Oracle no respondió con /api/health después del despliegue."
+          exit 1
+
+  vercel:
+    name: desplegar-vercel
+    needs: preparar
+    if: needs.preparar.outputs.vercel == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment:
+      name: produccion-vercel
+      url: https://plomaap-api.vercel.app/api/health
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.preparar.outputs.ref }}
+      - uses: actions/setup-python@v5
+        if: needs.preparar.outputs.migrar == 'true' && needs.preparar.outputs.hay_db_remota == 'true'
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Migrar la base de datos de producción
+        if: needs.preparar.outputs.migrar == 'true' && needs.preparar.outputs.hay_db_remota == 'true'
+        env:
+          DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
+          # DEBUG=True evita el bloqueo de claves débiles; solo se ejecuta migrate.
+          DEBUG: 'True'
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          python manage.py migrate --noinput
+          python manage.py migrate --check
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Desplegar en Vercel
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN"
+      - name: Verificar salud de Vercel
+        run: |
+          for intento in $(seq 1 18); do
+            echo "Intento $intento/18: https://plomaap-api.vercel.app/api/health"
+            if curl -fsS https://plomaap-api.vercel.app/api/health; then
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::Vercel no respondió con /api/health después del despliegue."
+          exit 1
+
+  resumen:
+    name: despliegue-ok
+    if: always()
+    needs: [preparar, aws, oracle, vercel]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Comprobar el resultado de todos los destinos
+        run: |
+          echo "preparar=${{ needs.preparar.result }}"
+          echo "aws=${{ needs.aws.result }}"
+          echo "oracle=${{ needs.oracle.result }}"
+          echo "vercel=${{ needs.vercel.result }}"
+          for resultado in \
+            "${{ needs.preparar.result }}" \
+            "${{ needs.aws.result }}" \
+            "${{ needs.oracle.result }}" \
+            "${{ needs.vercel.result }}"; do
+            if [ "$resultado" != "success" ] && [ "$resultado" != "skipped" ]; then
+              echo "::error::El despliegue no terminó correctamente ($resultado)."
+              exit 1
+            fi
+          done
