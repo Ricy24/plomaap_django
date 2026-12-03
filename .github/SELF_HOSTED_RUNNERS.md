@@ -28,20 +28,33 @@ runner.**
 
 ## 1. Registrar el runner en GitHub
 
-1. Entra en `Settings → Actions → Runners → New self-hosted runner`.
-2. Elige Linux x64 y copia el token que aparece.
-3. En el servidor, crea un usuario dedicado (no ejecutes el runner como root):
+### Vía rápida (script incluido)
+
+Desde el servidor, con el usuario dueño de la app:
 
 ```bash
-sudo useradd -m -s /bin/bash github-runner
-sudo mkdir -p /opt/actions-runner
-sudo chown github-runner:github-runner /opt/actions-runner
+cd /ruta/al/repo
+REPO_URL=https://github.com/Ricy24/plomaap_django \
+RUNNER_TOKEN=<TOKEN_DEL_PORTAL> \
+LABELS=self-hosted,linux,aws \
+RUNNER_NAME=aws-plomaap \
+./scripts/instalar_runner_github.sh
 ```
 
-4. Descarga e instala el runner como `github-runner`:
+En Oracle usa `LABELS=self-hosted,linux,oracle` y `RUNNER_NAME=oracle-plomaap`.
+
+### Vía manual
+
+1. Entra en `Settings → Actions → Runners → New self-hosted runner`.
+2. Elige Linux x64 y copia el token que aparece.
+3. Ejecuta el runner con el **mismo usuario dueño de la aplicación** (en las
+   imágenes de Ubuntu suele ser `ubuntu`). Así el `git reset --hard`,
+   `pip install` y `collectstatic` tienen permisos sobre el repo y el
+   virtualenv. No lo ejecutes como `root`.
 
 ```bash
-sudo -iu github-runner
+sudo mkdir -p /opt/actions-runner
+sudo chown "$USER":"$USER" /opt/actions-runner
 cd /opt/actions-runner
 curl -o actions-runner.tar.gz -L \
   https://github.com/actions/runner/releases/latest/download/actions-runner-linux-x64.tar.gz
@@ -56,46 +69,57 @@ tar xzf actions-runner.tar.gz
 
 En Oracle cambia `--labels self-hosted,linux,oracle` y `--name oracle-plomaap`.
 
-5. Instálalo como servicio para que sobreviva a reinicios:
+4. Instálalo como servicio para que sobreviva a reinicios:
 
 ```bash
-sudo ./svc.sh install github-runner
+sudo ./svc.sh install "$USER"
 sudo ./svc.sh start
 sudo ./svc.sh status
 ```
+
+> Si prefieres un usuario dedicado (`github-runner`), tendrás que darle la
+> propiedad del directorio de la app y del virtualenv, o el despliegue fallará
+> al hacer `git reset --hard`.
 
 ## 2. Permisos que necesita el runner
 
 ### AWS
 
 El despliegue ejecuta `systemctl restart plomaap plomaap2` y
-`systemctl reload nginx`. Da permiso sin contraseña solo a esos comandos:
+`systemctl reload nginx`. Si el usuario del runner ya tiene sudo sin
+contraseña (habitual en las imágenes de Ubuntu), no hay que hacer nada. Si no,
+crea una regla acotada:
 
 ```bash
-sudo tee /etc/sudoers.d/github-runner-plomaap >/dev/null <<'EOF'
-github-runner ALL=(root) NOPASSWD: /bin/systemctl restart plomaap, /bin/systemctl restart plomaap2, /bin/systemctl reload nginx
+sudo tee /etc/sudoers.d/plomaap-runner >/dev/null <<'EOF'
+ubuntu ALL=(root) NOPASSWD: /bin/systemctl restart plomaap, /bin/systemctl restart plomaap2, /bin/systemctl reload nginx
 EOF
-sudo chmod 440 /etc/sudoers.d/github-runner-plomaap
+sudo chmod 440 /etc/sudoers.d/plomaap-runner
+sudo visudo -cf /etc/sudoers.d/plomaap-runner
 ```
 
-Comprueba también que la ruta del repo y el virtualenv existen:
+Cambia `ubuntu` por el usuario real del runner. Comprueba también que la ruta
+del repo y el virtualenv existen:
 
 ```bash
-test -d /ruta/al/repo && test -x /ruta/al/repo/venv/bin/python
+test -d /opt/plomaap/backend && test -x /opt/plomaap/backend/venv/bin/python
 ```
 
 ### Oracle
 
-El despliegue usa Docker Compose. Añade el usuario al grupo `docker`:
+El despliegue usa Docker Compose. Añade el usuario del runner al grupo `docker`:
 
 ```bash
-sudo usermod -aG docker github-runner
+sudo usermod -aG docker "$USER"
 ```
 
-Y comprueba que el runner ve el repositorio y el `docker-compose.yml`:
+Cierra y vuelve a abrir la sesión (o reinicia el servicio del runner) para que
+el grupo surta efecto. Comprueba que el runner ve el repositorio y el
+`docker-compose.yml`:
 
 ```bash
-test -d /ruta/padre/backend && docker compose version
+docker compose version
+test -d /home/ubuntu/plomaap/backend
 ```
 
 ## 3. Configurar las variables del repositorio
