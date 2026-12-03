@@ -106,7 +106,7 @@ npx vercel --prod --yes
 
 El flujo normal es: **PR → Pruebas + Migraciones en verde → merge a `main` → Despliegue automático**.
 El despliegue no espera el resultado de `Pruebas`: la protección de `main` ya exige los checks en los PR, y el CD se dispara con el push para no quedar bloqueado por entregas del equipo aún pendientes.
-Si un destino no tiene secretos configurados se omite con un aviso (también en `destino=todos`); si eliges manualmente un destino concreto y le faltan secretos, el workflow falla indicando qué falta. AWS se omite si el runner no puede alcanzar el puerto 22.
+Si un destino no tiene secretos configurados se omite con un aviso (también en `destino=todos`); si eliges manualmente un destino concreto y le faltan secretos, el workflow falla indicando qué falta. AWS y Oracle se omiten si el runner no puede alcanzar el puerto 22 (por ejemplo, VPS apagada o firewall cerrado).
 Los despliegues están serializados (un solo `Despliegue` a la vez) y usan los *environments* `produccion-aws`, `produccion-oracle` y `produccion-vercel` (permiten aprobaciones manuales).
 
 Secretos necesarios en **Settings → Secrets and variables → Actions**:

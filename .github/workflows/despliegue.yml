@@ -220,7 +220,20 @@ jobs:
       name: produccion-oracle
       url: https://lifeosandres.duckdns.org/plomaap-api/api/health
     steps:
+      - name: Comprobar conectividad SSH con Oracle
+        id: conectividad
+        env:
+          ORACLE_HOST: ${{ secrets.ORACLE_HOST }}
+        run: |
+          if timeout 10 bash -c "cat < /dev/null > /dev/tcp/$ORACLE_HOST/22" 2>/dev/null; then
+            echo "disponible=true" >> "$GITHUB_OUTPUT"
+            echo "Oracle responde por SSH en el puerto 22."
+          else
+            echo "disponible=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Oracle no responde por SSH (puerto 22). Se omite este destino; AWS y Vercel continúan."
+          fi
       - name: Actualizar código, migrar y reiniciar Oracle
+        if: steps.conectividad.outputs.disponible == 'true'
         uses: appleboy/ssh-action@v1.2.0
         with:
           host: ${{ secrets.ORACLE_HOST }}
@@ -251,6 +264,7 @@ jobs:
             fi
             docker compose exec -T api python manage.py collectstatic --noinput
       - name: Verificar salud de Oracle
+        if: steps.conectividad.outputs.disponible == 'true'
         run: |
           for intento in $(seq 1 18); do
             echo "Intento $intento/18: https://lifeosandres.duckdns.org/plomaap-api/api/health"

@@ -423,8 +423,10 @@ con `concurrency: despliegue-produccion`.
    omite AWS con aviso. Si hay conexión: `git fetch` + `reset --hard`,
    `pip install`, `migrate --check`, `collectstatic`,
    `systemctl restart plomaap plomaap2` y `nginx reload`.
-3. `desplegar-oracle`: `git fetch` + `reset --hard`, `docker compose build/up api`,
-   `migrate` con reintentos (espera a la BD) y `collectstatic`.
+3. `desplegar-oracle`: comprueba el puerto 22 y se omite con aviso si no hay
+   conexión. Si hay conexión: `git fetch` + `reset --hard`,
+   `docker compose build/up api`, `migrate` con reintentos (espera a la BD) y
+   `collectstatic`.
 4. `desplegar-vercel`: si existe `PRODUCTION_DATABASE_URL`, ejecuta `migrate`
    contra Neon; luego `vercel deploy --prod`.
 5. Cada destino verifica `GET /api/health` con reintentos. `despliegue-ok` falla
