@@ -11,6 +11,13 @@ name: Despliegue
 #   Oracle: ORACLE_HOST, ORACLE_USER, ORACLE_SSH_KEY, ORACLE_APP_DIR
 #   Vercel: VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID
 #   Base:   PRODUCTION_DATABASE_URL (migraciones antes del deploy de Vercel)
+#
+# Modo de despliegue de servidores (AWS/Oracle):
+#   - Por defecto: runner de GitHub + SSH (requiere el puerto 22 accesible).
+#   - Self-hosted: define la variable AWS_RUNNER=self-hosted u
+#     ORACLE_RUNNER=self-hosted y ese destino se ejecuta dentro del propio
+#     servidor con un runner de GitHub Actions.
+#     Ver .github/SELF_HOSTED_RUNNERS.md
 
 on:
   push:
@@ -155,7 +162,7 @@ jobs:
   aws:
     name: desplegar-aws
     needs: preparar
-    if: needs.preparar.outputs.aws == 'true'
+    if: needs.preparar.outputs.aws == 'true' && vars.AWS_RUNNER != 'self-hosted'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment:
@@ -210,10 +217,60 @@ jobs:
           echo "::error::AWS no respondió con /api/health después del despliegue."
           exit 1
 
+  aws_local:
+    name: desplegar-aws-local
+    needs: preparar
+    if: needs.preparar.outputs.aws == 'true' && vars.AWS_RUNNER == 'self-hosted'
+    runs-on: [self-hosted, linux, aws]
+    timeout-minutes: 30
+    environment:
+      name: produccion-aws
+      url: https://plomaap.duckdns.org/api/health
+    env:
+      APP_DIR: ${{ secrets.AWS_APP_DIR || vars.AWS_APP_DIR }}
+      REF: ${{ needs.preparar.outputs.ref }}
+    steps:
+      - name: Validar runner y ruta de la aplicación
+        run: |
+          set -euo pipefail
+          if [ -z "${APP_DIR:-}" ]; then
+            echo "::error::Configura la variable AWS_APP_DIR con la ruta del repo en el servidor."
+            exit 1
+          fi
+          test -d "$APP_DIR" || { echo "::error::No existe $APP_DIR en el runner."; exit 1; }
+          test -x "$APP_DIR/venv/bin/python" || { echo "::error::No existe $APP_DIR/venv/bin/python."; exit 1; }
+          command -v sudo >/dev/null || { echo "::error::El runner necesita sudo."; exit 1; }
+      - name: Actualizar código, migrar y reiniciar AWS
+        run: |
+          set -euo pipefail
+          cd "$APP_DIR"
+          git fetch --prune origin
+          git checkout -B "$REF" "origin/$REF"
+          git reset --hard "origin/$REF"
+          ./venv/bin/pip install -r requirements.txt
+          if [ "${{ needs.preparar.outputs.migrar }}" = "true" ]; then
+            ./venv/bin/python manage.py migrate --noinput
+            ./venv/bin/python manage.py migrate --check
+          fi
+          ./venv/bin/python manage.py collectstatic --noinput
+          sudo systemctl restart plomaap plomaap2
+          sudo systemctl reload nginx
+      - name: Verificar salud de AWS
+        run: |
+          for intento in $(seq 1 18); do
+            echo "Intento $intento/18: https://plomaap.duckdns.org/api/health"
+            if curl -fsS https://plomaap.duckdns.org/api/health; then
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::AWS no respondió con /api/health después del despliegue."
+          exit 1
+
   oracle:
     name: desplegar-oracle
     needs: preparar
-    if: needs.preparar.outputs.oracle == 'true'
+    if: needs.preparar.outputs.oracle == 'true' && vars.ORACLE_RUNNER != 'self-hosted'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment:
@@ -265,6 +322,64 @@ jobs:
             docker compose exec -T api python manage.py collectstatic --noinput
       - name: Verificar salud de Oracle
         if: steps.conectividad.outputs.disponible == 'true'
+        run: |
+          for intento in $(seq 1 18); do
+            echo "Intento $intento/18: https://lifeosandres.duckdns.org/plomaap-api/api/health"
+            if curl -fsS https://lifeosandres.duckdns.org/plomaap-api/api/health; then
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::Oracle no respondió con /api/health después del despliegue."
+          exit 1
+
+  oracle_local:
+    name: desplegar-oracle-local
+    needs: preparar
+    if: needs.preparar.outputs.oracle == 'true' && vars.ORACLE_RUNNER == 'self-hosted'
+    runs-on: [self-hosted, linux, oracle]
+    timeout-minutes: 30
+    environment:
+      name: produccion-oracle
+      url: https://lifeosandres.duckdns.org/plomaap-api/api/health
+    env:
+      APP_DIR: ${{ secrets.ORACLE_APP_DIR || vars.ORACLE_APP_DIR }}
+      REF: ${{ needs.preparar.outputs.ref }}
+    steps:
+      - name: Validar runner y ruta de la aplicación
+        run: |
+          set -euo pipefail
+          if [ -z "${APP_DIR:-}" ]; then
+            echo "::error::Configura la variable ORACLE_APP_DIR con la ruta padre de backend en el servidor."
+            exit 1
+          fi
+          test -d "$APP_DIR/backend" || { echo "::error::No existe $APP_DIR/backend en el runner."; exit 1; }
+          docker compose version >/dev/null || { echo "::error::Docker Compose no está disponible para el runner."; exit 1; }
+      - name: Actualizar código, migrar y reiniciar Oracle
+        run: |
+          set -euo pipefail
+          cd "$APP_DIR/backend"
+          git fetch --prune origin
+          git checkout -B "$REF" "origin/$REF"
+          git reset --hard "origin/$REF"
+          cd "$APP_DIR"
+          docker compose build api
+          docker compose up -d api
+          if [ "${{ needs.preparar.outputs.migrar }}" = "true" ]; then
+            intentos=0
+            until docker compose exec -T api python manage.py migrate --noinput; do
+              intentos=$((intentos + 1))
+              if [ "$intentos" -ge 12 ]; then
+                echo "La migración no terminó después de 12 intentos." >&2
+                exit 1
+              fi
+              echo "Base de datos aún no disponible; reintento $intentos/12 en 10s..."
+              sleep 10
+            done
+            docker compose exec -T api python manage.py migrate --check
+          fi
+          docker compose exec -T api python manage.py collectstatic --noinput
+      - name: Verificar salud de Oracle
         run: |
           for intento in $(seq 1 18); do
             echo "Intento $intento/18: https://lifeosandres.duckdns.org/plomaap-api/api/health"
@@ -330,7 +445,7 @@ jobs:
   resumen:
     name: despliegue-ok
     if: always()
-    needs: [preparar, aws, oracle, vercel]
+    needs: [preparar, aws, aws_local, oracle, oracle_local, vercel]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -338,12 +453,16 @@ jobs:
         run: |
           echo "preparar=${{ needs.preparar.result }}"
           echo "aws=${{ needs.aws.result }}"
+          echo "aws_local=${{ needs.aws_local.result }}"
           echo "oracle=${{ needs.oracle.result }}"
+          echo "oracle_local=${{ needs.oracle_local.result }}"
           echo "vercel=${{ needs.vercel.result }}"
           for resultado in \
             "${{ needs.preparar.result }}" \
             "${{ needs.aws.result }}" \
+            "${{ needs.aws_local.result }}" \
             "${{ needs.oracle.result }}" \
+            "${{ needs.oracle_local.result }}" \
             "${{ needs.vercel.result }}"; do
             if [ "$resultado" != "success" ] && [ "$resultado" != "skipped" ]; then
               echo "::error::El despliegue no terminó correctamente ($resultado)."

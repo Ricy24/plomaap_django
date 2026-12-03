@@ -172,6 +172,15 @@ y se ejecuta automáticamente en cada push a `main` (también se puede lanzar a
 mano con `workflow_dispatch`). No espera el resultado de `Pruebas`; la
 protección de `main` ya exige los checks al mergear.
 
+Cada destino de servidor puede desplegarse de dos formas:
+
+- **SSH desde GitHub** (por defecto): el job comprueba el puerto 22 y, si no
+  responde, omite el destino con un aviso para no tumbar el resto.
+- **Runner self-hosted**: con `AWS_RUNNER=self-hosted` u
+  `ORACLE_RUNNER=self-hosted` como *variable* del repositorio, el job corre
+  dentro del propio servidor y no necesita SSH entrante. Guía de instalación:
+  [`.github/SELF_HOSTED_RUNNERS.md`](.github/SELF_HOSTED_RUNNERS.md).
+
 `main` está protegida con estos ajustes, así que **no se puede mergear nada sin
 que el pipeline pase**:
 

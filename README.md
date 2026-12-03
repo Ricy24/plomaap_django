@@ -109,6 +109,8 @@ El despliegue no espera el resultado de `Pruebas`: la protección de `main` ya e
 Si un destino no tiene secretos configurados se omite con un aviso (también en `destino=todos`); si eliges manualmente un destino concreto y le faltan secretos, el workflow falla indicando qué falta. AWS y Oracle se omiten si el runner no puede alcanzar el puerto 22 (por ejemplo, VPS apagada o firewall cerrado).
 Los despliegues están serializados (un solo `Despliegue` a la vez) y usan los *environments* `produccion-aws`, `produccion-oracle` y `produccion-vercel` (permiten aprobaciones manuales).
 
+**Servidores sin SSH público (recomendado si el puerto 22 está cerrado):** instala un runner de GitHub Actions dentro del propio servidor y activa el modo local por destino con las variables `AWS_RUNNER=self-hosted` y/o `ORACLE_RUNNER=self-hosted`. El runner se conecta por HTTPS saliente, así que no hay que abrir puertos. Guía paso a paso: [`.github/SELF_HOSTED_RUNNERS.md`](.github/SELF_HOSTED_RUNNERS.md).
+
 Secretos necesarios en **Settings → Secrets and variables → Actions**:
 
 | Destino | Secretos |

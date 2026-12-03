@@ -432,6 +432,13 @@ con `concurrency: despliegue-produccion`.
 5. Cada destino verifica `GET /api/health` con reintentos. `despliegue-ok` falla
    si algún destino terminó en error.
 
+**Alternativa sin SSH entrante (recomendada si el puerto 22 está cerrado):** con
+las variables `AWS_RUNNER=self-hosted` / `ORACLE_RUNNER=self-hosted` se usan los
+jobs `desplegar-aws-local` / `desplegar-oracle-local`, que corren en un runner
+de GitHub Actions instalado dentro del servidor. El runner conecta por HTTPS
+saliente y ejecuta los mismos pasos en local. Instalación:
+[`.github/SELF_HOSTED_RUNNERS.md`](../../.github/SELF_HOSTED_RUNNERS.md).
+
 El **frontend** (`plomaap_react_estable`) y **HAProxy** siguen siendo manuales:
 
 - **Vercel frontend:** `npx vercel --prod --yes` en `plomaap_react_estable`.
