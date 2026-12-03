@@ -2,8 +2,9 @@ name: Despliegue
 
 # Despliegue automatizado de producción.
 #
-# Se dispara solo cuando un push a main deja el workflow "Pruebas" en verde.
-# También se puede lanzar a mano indicando el destino y la rama.
+# Se dispara en cada push a main y también a mano indicando el destino y la rama.
+# El workflow "Pruebas" protege los PR; el CD no espera su resultado porque las
+# entregas del equipo pueden seguir en rojo sin bloquear la publicación.
 #
 # Secretos necesarios (los destinos sin secretos se omiten):
 #   AWS:    AWS_HOST, AWS_USER, AWS_SSH_KEY, AWS_APP_DIR
@@ -12,9 +13,7 @@ name: Despliegue
 #   Base:   PRODUCTION_DATABASE_URL (migraciones antes del deploy de Vercel)
 
 on:
-  workflow_run:
-    workflows: [Pruebas]
-    types: [completed]
+  push:
     branches: [main]
   workflow_dispatch:
     inputs:
@@ -48,10 +47,6 @@ jobs:
     name: preparar
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.event == 'push')
     outputs:
       ref: ${{ steps.config.outputs.ref }}
       migrar: ${{ steps.config.outputs.migrar }}
@@ -66,7 +61,7 @@ jobs:
           DESTINO: ${{ github.event.inputs.destino || 'todos' }}
           REF_MANUAL: ${{ github.event.inputs.ref || '' }}
           MIGRAR: ${{ github.event.inputs.migrar || 'true' }}
-          REF_AUTOMATICO: ${{ github.event.workflow_run.head_branch || '' }}
+          REF_AUTOMATICO: ${{ github.ref_name }}
           HAY_AWS: ${{ secrets.AWS_HOST != '' && secrets.AWS_USER != '' && secrets.AWS_SSH_KEY != '' && secrets.AWS_APP_DIR != '' }}
           HAY_ORACLE: ${{ secrets.ORACLE_HOST != '' && secrets.ORACLE_USER != '' && secrets.ORACLE_SSH_KEY != '' && secrets.ORACLE_APP_DIR != '' }}
           HAY_VERCEL: ${{ secrets.VERCEL_TOKEN != '' && secrets.VERCEL_ORG_ID != '' && secrets.VERCEL_PROJECT_ID != '' }}

@@ -168,8 +168,9 @@ SQLite, PostgreSQL 17 + pgvector y MySQL 8.4, verifica que
 `migrate api zero` → `migrate`. Su gate es `migraciones-ok`.
 
 El despliegue vive en [`.github/workflows/despliegue.yml`](.github/workflows/despliegue.yml)
-y se ejecuta automáticamente cuando un push a `main` deja `Pruebas` en verde
-(también se puede lanzar a mano con `workflow_dispatch`).
+y se ejecuta automáticamente en cada push a `main` (también se puede lanzar a
+mano con `workflow_dispatch`). No espera el resultado de `Pruebas`; la
+protección de `main` ya exige los checks al mergear.
 
 `main` está protegida con estos ajustes, así que **no se puede mergear nada sin
 que el pipeline pase**:

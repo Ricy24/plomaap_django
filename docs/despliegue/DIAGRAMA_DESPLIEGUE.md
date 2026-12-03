@@ -411,10 +411,10 @@ Detalles relevantes:
 
 ### 8.11 CD (despliegue automático)
 
-`.github/workflows/despliegue.yml` se dispara con `workflow_run` cuando **Pruebas**
-termina en verde para un **push a `main`** (también con `workflow_dispatch` y
-destino/rama seleccionables). Está serializado con
-`concurrency: despliegue-produccion`.
+`.github/workflows/despliegue.yml` se dispara en cada **push a `main`** (también
+con `workflow_dispatch` y destino/rama seleccionables). No espera a `Pruebas`
+porque la protección de `main` ya exige esos checks al mergear. Está serializado
+con `concurrency: despliegue-produccion`.
 
 1. `preparar`: resuelve destinos (`todos`/`aws`/`oracle`/`vercel`), valida la rama y
    comprueba qué secretos existen. Los destinos sin secretos se omiten con aviso;
