@@ -9,10 +9,10 @@ api/tests/unit/equipo/
     test_integrante_1_validaciones.py   (base, entregada)
     test_reto_avanzado.py               (avanzada, pendiente)
   integrante_2_seguridad/      Sebastián Samacá
-    test_integrante_2_seguridad.py      (base, pendiente)
+    test_integrante_2_seguridad.py      (base, entregada)
     test_reto_avanzado.py               (avanzada, pendiente)
   integrante_3_citas/          Dairon Salazar
-    test_integrante_3_citas.py          (base, entregada)
+    test_integrante_3_citas.py          (base, pendiente)
     test_reto_avanzado.py               (avanzada, pendiente)
   integrante_4_datos/          Kevin Pinzón
     test_integrante_4_datos.py          (base, pendiente)
@@ -24,9 +24,14 @@ api/tests/unit/equipo/
 | Integrante | Base | Avanzada | Total |
 |---|---|---|---:|
 | Andrés Durán | Entregada (10) | Pendiente (5) | 15 |
-| Sebastián Samacá | Pendiente (10) | Pendiente (5) | 15 |
-| Dairon Salazar | Entregada (10) | Pendiente (5) | 15 |
+| Sebastián Samacá | Entregada (10) | Pendiente (5) | 15 |
+| Dairon Salazar | Pendiente (10) | Pendiente (5) | 15 |
 | Kevin Pinzón | Pendiente (10) | Pendiente (5) | 15 |
+
+> Estado real del repositorio: solo están versionadas las entregas base de
+> Andrés Durán y Sebastián Samacá (20 pruebas). Dairon Salazar y Kevin Pinzón
+> no tienen archivo de entrega en este momento; sus filas no se marcan como
+> exitosas en el Excel.
 
 - Ronda base: [`CONTRATO_PRUEBAS_PENDIENTES.md`](CONTRATO_PRUEBAS_PENDIENTES.md)
 - Ronda avanzada: [`RETO_AVANZADO.md`](RETO_AVANZADO.md)
@@ -55,8 +60,8 @@ api/tests/unit/equipo/
    base; el integrante no instala nada.
 5. **Roturas**: la entrega debe detectar fallos inyectados (60 % base, 70 %
    avanzada). Una prueba que solo verifica que "no explota" no detecta nada.
-6. **Evidencia automática**: el Excel no se llena a mano. El job `informe` genera
-   `informe_entrega.xlsx` con las filas aprobadas.
+6. **Evidencia automática**: el job `informe` regenera el Excel con las filas
+   aprobadas. También se puede ejecutar `scripts/informe_entrega.py`.
 
 ## Evidencia
 
