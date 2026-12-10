@@ -4,7 +4,7 @@
 ![Django](https://img.shields.io/badge/Django-6.1.2-092E20?logo=django&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-336791?logo=postgresql&logoColor=white)
 ![pgvector](https://img.shields.io/badge/pgvector-0.8.6-16a34a)
-![Tests](https://img.shields.io/badge/tests-490%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-517%20passing-brightgreen)
 ![Coverage](https://img.shields.io/badge/coverage-100%25-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Deploy](https://img.shields.io/badge/deploy-Vercel%20%2B%20AWS-orange)
@@ -146,6 +146,15 @@ gh workflow run migraciones.yml
 - [`docs/despliegue/DIAGRAMA_DESPLIEGUE.md`](docs/despliegue/DIAGRAMA_DESPLIEGUE.md): **diagrama de despliegue completo** (Vercel, AWS, Oracle, HAProxy, Neon, SaaS, CI/CD) con inventario de nodos, puertos, flujos y riesgos; incluye [`diagrama_despliegue.svg`](docs/despliegue/diagrama_despliegue.svg) y [`diagrama_despliegue.mmd`](docs/despliegue/diagrama_despliegue.mmd).
 - [`docs/despliegue/aws/`](docs/despliegue/aws/): copias de nginx, systemd y script de referencia.
 - [`docs/despliegue/vercel/`](docs/despliegue/vercel/): `index.py`, `vercel.json` y variables de entorno usadas en Vercel.
+
+## Documentación de sustentación y calidad
+
+- [`docs/sustentacion/00_GUION_SUSTENTACION.md`](docs/sustentacion/00_GUION_SUSTENTACION.md): guion completo de la exposición (qué mostrar, archivos, líneas, comandos y preguntas).
+- [`docs/sustentacion/01_MODELO_DE_CALIDAD.md`](docs/sustentacion/01_MODELO_DE_CALIDAD.md): modelo de calidad ISO/IEC 25010 y métricas del proyecto.
+- [`docs/sustentacion/02_PLANES_OPERACION.md`](docs/sustentacion/02_PLANES_OPERACION.md): planes de instalación, respaldo, migración y capacitación.
+- [`docs/sustentacion/03_MANUAL_INSTALACION.md`](docs/sustentacion/03_MANUAL_INSTALACION.md), [`04_MANUAL_TECNICO.md`](docs/sustentacion/04_MANUAL_TECNICO.md) y [`05_MANUAL_USUARIO.md`](docs/sustentacion/05_MANUAL_USUARIO.md): manuales.
+- [`docs/sustentacion/06_CONTROL_DE_VERSIONES.md`](docs/sustentacion/06_CONTROL_DE_VERSIONES.md): ramas, commits, PR, protección y despliegue.
+- [`docs/sustentacion/07_TECNICAS_DE_PRUEBA.md`](docs/sustentacion/07_TECNICAS_DE_PRUEBA.md): técnicas de prueba aplicadas y cómo demostrarlas.
 
 ## Equipo: entrega de pruebas unitarias
 
@@ -303,10 +312,10 @@ Remove-Item Env:TEST_USE_CONFIGURED_DB
 
 Estado actual:
 
-- **490 casos unitarios aprobados** (363 funciones, varias parametrizadas):
-  470 de regresión + **20 de la entrega base**.
+- **517 casos unitarios aprobados** (390 funciones, varias parametrizadas):
+  477 de regresión + **40 de la entrega base**.
 - **20 pruebas avanzadas pendientes** (5 por integrante). Cuando se entreguen,
-  la suite sube a 510.
+  la suite sube a 537.
 - **100 % de cobertura** sobre `api/utils` + `api/services`: 1243 sentencias,
   0 sin cubrir. El pipeline falla si baja.
 - SQLite, PostgreSQL 17 + pgvector y MySQL 8.4 se prueban en CI.
@@ -344,8 +353,8 @@ Contratos y estado:
 
 Evidencia:
 
-- `docs/pruebas/Plan_de_Pruebas_PlomApp_SENA_entrega_equipo.xlsx`: 20 pruebas
-  base (`UNIT-001` a `UNIT-020`), versionada.
+- `docs/pruebas/Plan_de_Pruebas_PlomApp_SENA_entrega_equipo.xlsx`: 40 pruebas
+  base (`UNIT-001` a `UNIT-040`), versionada.
 - `docs/.interno/Plan_de_Pruebas_PlomApp_SENA.xlsx`: 470 casos de regresión,
   **local e ignorado por Git**.
 - `informe_entrega.xlsx`: lo genera el pipeline con las rondas aprobadas.

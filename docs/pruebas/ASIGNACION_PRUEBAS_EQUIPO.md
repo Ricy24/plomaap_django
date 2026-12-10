@@ -9,13 +9,13 @@ api/tests/unit/equipo/
     test_integrante_1_validaciones.py   (base, entregada)
     test_reto_avanzado.py               (avanzada, pendiente)
   integrante_2_seguridad/      Sebastián Samacá
-    test_integrante_2_seguridad.py      (base, pendiente)
+    test_integrante_2_seguridad.py      (base, entregada)
     test_reto_avanzado.py               (avanzada, pendiente)
   integrante_3_citas/          Dairon Salazar
     test_integrante_3_citas.py          (base, entregada)
     test_reto_avanzado.py               (avanzada, pendiente)
   integrante_4_datos/          Kevin Pinzón
-    test_integrante_4_datos.py          (base, pendiente)
+    test_integrante_4_datos.py          (base, entregada)
     test_reto_avanzado.py               (avanzada, pendiente)
 ```
 
@@ -24,9 +24,13 @@ api/tests/unit/equipo/
 | Integrante | Base | Avanzada | Total |
 |---|---|---|---:|
 | Andrés Durán | Entregada (10) | Pendiente (5) | 15 |
-| Sebastián Samacá | Pendiente (10) | Pendiente (5) | 15 |
+| Sebastián Samacá | Entregada (10) | Pendiente (5) | 15 |
 | Dairon Salazar | Entregada (10) | Pendiente (5) | 15 |
-| Kevin Pinzón | Pendiente (10) | Pendiente (5) | 15 |
+| Kevin Pinzón | Entregada (10) | Pendiente (5) | 15 |
+
+> Estado real del repositorio: las cuatro entregas base están versionadas
+> (40 pruebas, 10 por integrante). Las rondas avanzadas de los cuatro
+> integrantes siguen pendientes (5 pruebas cada una).
 
 - Ronda base: [`CONTRATO_PRUEBAS_PENDIENTES.md`](CONTRATO_PRUEBAS_PENDIENTES.md)
 - Ronda avanzada: [`RETO_AVANZADO.md`](RETO_AVANZADO.md)
@@ -55,14 +59,14 @@ api/tests/unit/equipo/
    base; el integrante no instala nada.
 5. **Roturas**: la entrega debe detectar fallos inyectados (60 % base, 70 %
    avanzada). Una prueba que solo verifica que "no explota" no detecta nada.
-6. **Evidencia automática**: el Excel no se llena a mano. El job `informe` genera
-   `informe_entrega.xlsx` con las filas aprobadas.
+6. **Evidencia automática**: el job `informe` regenera el Excel con las filas
+   aprobadas. También se puede ejecutar `scripts/informe_entrega.py`.
 
 ## Evidencia
 
 | Archivo | Contenido | Visibilidad |
 |---|---|---|
-| `docs/pruebas/Plan_de_Pruebas_PlomApp_SENA_entrega_equipo.xlsx` | Base con las 20 pruebas base entregadas (`UNIT-001` a `UNIT-020`) | Repositorio |
+| `docs/pruebas/Plan_de_Pruebas_PlomApp_SENA_entrega_equipo.xlsx` | Base con las 40 pruebas base entregadas (`UNIT-001` a `UNIT-040`) | Repositorio |
 | `docs/.interno/Plan_de_Pruebas_PlomApp_SENA.xlsx` | Original con los 470 casos de regresión | Local, ignorado por Git |
 | `informe_entrega.xlsx` | Informe generado por el pipeline | Artefacto de GitHub Actions |
 
