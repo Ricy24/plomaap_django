@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """INT-02: citas, disponibilidad y prevención de doble reserva."""
 import json
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 from django.db import connection
@@ -12,6 +12,12 @@ from api.utils.jwt_utils import generate_token
 pytestmark = [pytest.mark.django_db, pytest.mark.integration]
 
 
+def _next_monday():
+    """Próximo lunes futuro: evita que la prueba caduque cuando pasa la fecha."""
+    today = date.today()
+    return today + timedelta(days=(7 - today.weekday()) % 7 or 7)
+
+
 def _require_postgres():
     if connection.vendor != 'postgresql':
         pytest.skip('Esta prueba requiere PostgreSQL (select_for_update)')
@@ -20,12 +26,13 @@ def _require_postgres():
 def test_INT_02_agendar_y_rechazar_doble_reserva(client, customer, technician, service):
     _require_postgres()
     headers = {'HTTP_AUTHORIZATION': f'Bearer {generate_token(customer.id)}'}
+    appointment_day = _next_monday().isoformat()
 
     response = client.get(
         '/api/appointments/availability',
         {
             'service_id': service.id,
-            'date': '2026-11-02',
+            'date': appointment_day,
             'technician_id': technician.id,
         },
         **headers,
@@ -36,7 +43,7 @@ def test_INT_02_agendar_y_rechazar_doble_reserva(client, customer, technician, s
 
     payload = {
         'service_id': service.id,
-        'date': '2026-11-02',
+        'date': appointment_day,
         'time': '09:00',
         'technician_id': technician.id,
         'address': 'Calle 1 #2-3',
