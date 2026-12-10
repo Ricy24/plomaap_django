@@ -19,10 +19,11 @@ Ninguna rama entra a `main` si esos checks fallan.
 .\venv\Scripts\python.exe -m pytest -m unit -q
 ```
 
-Estado actual: **490 casos aprobados** (363 funciones; varias están
+Estado actual: **497 casos aprobados** (370 funciones; varias están
 parametrizadas) y **34 casos de integración** deseleccionados. Incluye las 20
-pruebas base ya entregadas por el equipo. Las 20 pruebas de la **ronda avanzada**
-todavía no están en el repositorio; cuando se entreguen, la suite sube a 510.
+pruebas base ya entregadas por el equipo y 7 pruebas de `api/utils/rate_limit.py`
+que mantienen la cobertura en 100 %. Las 20 pruebas de la **ronda avanzada**
+todavía no están en el repositorio; cuando se entreguen, la suite sube a 517.
 
 ### Cobertura
 
