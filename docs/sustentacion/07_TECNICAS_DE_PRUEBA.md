@@ -17,13 +17,13 @@
              /---------\
             /Integración\     PostgreSQL + pgvector real (34 casos)
            /-------------\
-          /   Unitarias   \   Servicios y utilidades (497 casos)
+          /   Unitarias   \   Servicios y utilidades (517 casos)
          /-----------------\
 ```
 
 | Nivel | Cantidad | Velocidad | Qué verifica | Dónde |
 |---|---|---|---|---|
-| Unitarias | **497** | ~10 s | Funciones puras, servicios, validadores, JWT, rate limit | `api/tests/unit/` |
+| Unitarias | **517** | ~10 s | Funciones puras, servicios, validadores, JWT, rate limit | `api/tests/unit/` |
 | Integración | **8** | ~30 s | ORM real, transacciones, pgvector, uploads | `api/tests/integration/` |
 | Contrato | **26** | ~30 s | Endpoints, métodos, códigos, JSON | `api/tests/integration/test_contract_api.py` |
 | Equipo | **20** | ~5 s | Entregas individuales con contrato estricto | `api/tests/unit/equipo/` |
@@ -219,11 +219,11 @@ api/tests/
 ```powershell
 # 1) Unitarias
 python -m pytest -m unit -q
-# 497 passed, 34 deselected
+# 517 passed, 34 deselected
 
 # 2) Entregas del equipo
 python -m pytest api/tests/unit/equipo -q
-# 20 passed
+# 40 passed
 
 # 3) Duplicados
 python scripts/check_test_duplicates.py
@@ -291,7 +291,7 @@ python scripts/verificar_todo.py
 | Métrica | Fórmula | Meta | Valor |
 |---|---|---|---|
 | Cobertura de sentencias | cubiertas / total | 100 % | 100 % (1278/1278) |
-| Tasa de éxito | aprobadas / ejecutadas | 100 % | 497/497 |
+| Tasa de éxito | aprobadas / ejecutadas | 100 % | 517/517 |
 | Puntaje de mutación | detectadas / generadas | ≥ 60 % | ≥ 60 % por entrega |
 | Duplicados | cuerpos idénticos | 0 | 0 |
 | Densidad de pruebas | casos / KLOC | ≥ 20 | ~390 casos por KLOC* |

@@ -100,7 +100,7 @@ Respuesta esperada:
 | Migraciones | `python manage.py migrate --check` | Sin salida / código 0 |
 | Base | `python manage.py shell -c "from django.db import connection; connection.ensure_connection(); print('ok')"` | `ok` |
 | API | `curl /api/health` | `database: connected` |
-| Pruebas | `pytest -m unit -q` | `497 passed` |
+| Pruebas | `pytest -m unit -q` | `517 passed` |
 
 ### 1.6 Plan de reversa
 
@@ -320,7 +320,7 @@ finales (clientes, técnicos y administradores) sepan usar la aplicación.
 | Instrumento | Criterio de aprobación |
 |---|---|
 | Cuestionario técnico | ≥ 80 % de respuestas correctas |
-| Ejercicio: levantar el backend y correr la suite | `497 passed` y `/api/health` OK |
+| Ejercicio: levantar el backend y correr la suite | `517 passed` y `/api/health` OK |
 | Ejercicio: crear una cita y provocar 409 | Respuesta 409 documentada |
 | Cuestionario de usuarios | ≥ 80 %; completar una cita de principio a fin |
 

@@ -113,7 +113,7 @@ def test_email_valido():
 ## Evidencia
 
 - `docs/pruebas/Plan_de_Pruebas_PlomApp_SENA_entrega_equipo.xlsx`: base con las
-  20 pruebas base entregadas (`UNIT-001` a `UNIT-020`).
+  40 pruebas base entregadas (`UNIT-001` a `UNIT-040`).
 - `docs/.interno/Plan_de_Pruebas_PlomApp_SENA.xlsx`: original con los 470 casos
   de regresión. **No se publica** y no se edita.
 - `informe_entrega.xlsx`: lo genera el pipeline con las rondas aprobadas.

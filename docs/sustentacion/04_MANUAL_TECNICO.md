@@ -206,8 +206,8 @@ pgvector se omiten si el motor no es PostgreSQL.
 
 | Nivel | Comando | Estado |
 |---|---|---|
-| Unitarias | `pytest -m unit -q` | 497 passed |
-| Equipo | `pytest api/tests/unit/equipo -q` | 20 passed |
+| Unitarias | `pytest -m unit -q` | 517 passed |
+| Equipo | `pytest api/tests/unit/equipo -q` | 40 passed |
 | Cobertura | `coverage report -m` | 100 % (1278 sentencias) |
 | Integración | `pytest -m integration -q --create-db` | 34 passed |
 | Mutación | `mutar_entrega.py --todo` | ≥ 60 % por entrega |

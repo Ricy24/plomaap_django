@@ -14,7 +14,7 @@
 > doble reserva, hogares, favoritos, embeddings con pgvector y búsqueda híbrida.
 > Está desplegada en tres plataformas (Vercel serverless, AWS EC2 con nginx y dos
 > Gunicorn, y Oracle Cloud con Docker + Caddy), todas contra la misma base Neon
-> PostgreSQL con pgvector. Tiene 497 pruebas unitarias, 100 % de cobertura en la
+> PostgreSQL con pgvector. Tiene 517 pruebas unitarias, 100 % de cobertura en la
 > capa de servicios/utilidades, pruebas de integración reales, mutación de código
 > y un pipeline de GitHub Actions que valida calidad, migraciones y despliegue.
 > La documentación incluye diagrama UML de despliegue, modelo de calidad ISO
@@ -97,7 +97,7 @@ python -m coverage report -m
 Salida esperada (verificada hoy):
 
 ```text
-497 passed, 34 deselected
+517 passed, 34 deselected
 TOTAL    1278      0   100%
 ```
 
@@ -281,7 +281,7 @@ eso demuestras que el contrato no se rompió.
 python -m pytest -m unit -q
 ```
 
-Salida: `497 passed, 34 deselected`. **Di:** "Corre en SQLite en memoria, sin
+Salida: `517 passed, 34 deselected`. **Di:** "Corre en SQLite en memoria, sin
 Docker ni red; las llamadas a Voyage, Gemini y SMTP están simuladas, por eso
 tarda segundos y es reproducible."
 
@@ -521,7 +521,7 @@ de Flask, y la 0003 convirtió `evidence_photos` de `json` a `jsonb`."
 > "El modelo de calidad sigue ISO/IEC 25010. Las características que priorizamos
 > son adecuación funcional, eficiencia, compatibilidad, usabilidad, fiabilidad,
 > seguridad, mantenibilidad y portabilidad. Cada una tiene una métrica y una
-> evidencia: cobertura 100 %, mutación ≥ 60 %, 497 pruebas, health checks,
+> evidencia: cobertura 100 %, mutación ≥ 60 %, 517 pruebas, health checks,
 > TLS en todos los dominios, bcrypt cost 12, JWT, rate limiting, y despliegue en
 > tres plataformas."
 
@@ -731,13 +731,16 @@ aplicar. Así detectamos dependencias ocultas y migraciones no reversibles."
 
 ## 5. Cómo hacer las pruebas (chuleta completa)
 
+> Chuleta ampliada con Docker, migraciones y mapa del plan de 72 casos:
+> [`08_CHULETA_DOCKER_MIGRACIONES_PRUEBAS.md`](08_CHULETA_DOCKER_MIGRACIONES_PRUEBAS.md).
+
 ### 5.1 Unitarias (rápidas, sin Docker)
 
 ```powershell
 .\venv\Scripts\python.exe -m pytest -m unit -q
 ```
 
-Esperado: `497 passed, 34 deselected`.
+Esperado: `517 passed, 34 deselected`.
 
 ### 5.2 Entregas del equipo
 
@@ -747,7 +750,7 @@ Esperado: `497 passed, 34 deselected`.
 .\venv\Scripts\python.exe scripts\check_entrega_equipo.py --solo-pendientes
 ```
 
-Esperado: 20 pruebas de equipo; duplicados OK. El contrato puede reportar
+Esperado: 40 pruebas de equipo; duplicados OK. El contrato puede reportar
 pendientes de Dairon y Kevin (ver sección 8).
 
 ### 5.3 Cobertura
@@ -768,8 +771,13 @@ $env:TEST_USE_CONFIGURED_DB = '1'
 Remove-Item Env:TEST_USE_CONFIGURED_DB
 ```
 
-Esperado: 34 pruebas (integración + contrato), 8 de integración real. Si no hay
-PostgreSQL, se omiten; no fallan.
+Esperado: **8 pruebas** con `-m integration` (6 pasan y 2 se omiten sin
+PostgreSQL). Si ejecutas toda la carpeta `api/tests/integration` son **34**:
+8 de integración + 26 de contrato. Con Docker encendido, las 8 pasan.
+
+> Requiere Docker Desktop y el contenedor `plomapp-postgres-pgvector`
+> (`docker start plomapp-postgres-pgvector`). Si no está, las 2 pruebas de
+> PostgreSQL se omiten; no fallan.
 
 ### 5.5 Mutación
 
@@ -785,16 +793,17 @@ Esperado: detección ≥ 60 % (base) o ≥ 70 % (avanzada).
 
 ### 5.6 E2E del frontend (si te lo piden)
 
-En el repositorio React:
+En este repo hay dos specs base en `andres/e2e/` (`@playwright/test`), pero el
+flujo completo E2E-01..E2E-08 **no está automatizado**. En el repositorio React:
 
 ```powershell
 npm run test:unit      # Vitest
-npm run test:e2e       # Playwright (E2E-01 .. E2E-03)
+npm run test:e2e       # Playwright (specs base; requieren variables)
 ```
 
 Requiere backend y frontend levantados y las variables `E2E_CLIENT_*`,
 `E2E_TECHNICIAN_*`, `E2E_ADMIN_*`. Si faltan, los casos se omiten y no cuentan
-como exitosos.
+como exitosos. **No presentes E2E como aprobado**: haz la demo manual.
 
 ### 5.7 Verificación completa antes de subir
 
@@ -890,7 +899,7 @@ contrato y no incluye los `Cubre:` con al menos 3 símbolos. Además, el job
 
 > "El CD está verde y desplegando. El workflow de Pruebas está en rojo por una
 > entrega individual del equipo que no cumple el contrato de nombres y símbolos;
-> no es un fallo del código de producción. La suite completa local pasa 497/497
+> no es un fallo del código de producción. La suite completa local pasa 517/517
 > y la cobertura está en 100 %. El gate está haciendo su trabajo: bloquea la
 > entrega incompleta."
 
@@ -990,7 +999,7 @@ necesitas mostrar configuración, usa `.env.example`.
 > rúbrica individual queda incompleta.
 
 **¿Cómo miden la calidad?**
-> ISO/IEC 25010 con métricas: cobertura 100 %, mutación ≥ 60 %, 497 pruebas,
+> ISO/IEC 25010 con métricas: cobertura 100 %, mutación ≥ 60 %, 517 pruebas,
 > disponibilidad por health checks, seguridad (bcrypt, JWT, rate limit, TLS) y
 > mantenibilidad (ruff, bandit, CI).
 
@@ -1004,9 +1013,9 @@ necesitas mostrar configuración, usa `.env.example`.
 
 | Evidencia | Cómo generarla | Dónde queda |
 |---|---|---|
-| Suite unitaria | `pytest -m unit -q` | Captura o PDF con `497 passed` |
+| Suite unitaria | `pytest -m unit -q` | Captura o PDF con `517 passed` |
 | Cobertura | `coverage report -m` | Captura con `100%` |
-| Integración | `pytest -m integration -q --create-db` | Captura con los 34 casos |
+| Integración | `pytest api\tests\integration -q --create-db` | Captura con los 34 casos (8 integración + 26 contrato) |
 | Mutación | `mutar_entrega.py --todo` | Captura del resumen |
 | Pipeline | GitHub → Actions | Enlace a la ejecución de Migraciones/Despliegue |
 | Diagrama UML | `diagrama_despliegue.svg` | PDF o imagen |

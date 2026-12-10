@@ -12,10 +12,10 @@ api/tests/unit/equipo/
     test_integrante_2_seguridad.py      (base, entregada)
     test_reto_avanzado.py               (avanzada, pendiente)
   integrante_3_citas/          Dairon Salazar
-    test_integrante_3_citas.py          (base, pendiente)
+    test_integrante_3_citas.py          (base, entregada)
     test_reto_avanzado.py               (avanzada, pendiente)
   integrante_4_datos/          Kevin Pinzón
-    test_integrante_4_datos.py          (base, pendiente)
+    test_integrante_4_datos.py          (base, entregada)
     test_reto_avanzado.py               (avanzada, pendiente)
 ```
 
@@ -25,13 +25,12 @@ api/tests/unit/equipo/
 |---|---|---|---:|
 | Andrés Durán | Entregada (10) | Pendiente (5) | 15 |
 | Sebastián Samacá | Entregada (10) | Pendiente (5) | 15 |
-| Dairon Salazar | Pendiente (10) | Pendiente (5) | 15 |
-| Kevin Pinzón | Pendiente (10) | Pendiente (5) | 15 |
+| Dairon Salazar | Entregada (10) | Pendiente (5) | 15 |
+| Kevin Pinzón | Entregada (10) | Pendiente (5) | 15 |
 
-> Estado real del repositorio: solo están versionadas las entregas base de
-> Andrés Durán y Sebastián Samacá (20 pruebas). Dairon Salazar y Kevin Pinzón
-> no tienen archivo de entrega en este momento; sus filas no se marcan como
-> exitosas en el Excel.
+> Estado real del repositorio: las cuatro entregas base están versionadas
+> (40 pruebas, 10 por integrante). Las rondas avanzadas de los cuatro
+> integrantes siguen pendientes (5 pruebas cada una).
 
 - Ronda base: [`CONTRATO_PRUEBAS_PENDIENTES.md`](CONTRATO_PRUEBAS_PENDIENTES.md)
 - Ronda avanzada: [`RETO_AVANZADO.md`](RETO_AVANZADO.md)
@@ -67,7 +66,7 @@ api/tests/unit/equipo/
 
 | Archivo | Contenido | Visibilidad |
 |---|---|---|
-| `docs/pruebas/Plan_de_Pruebas_PlomApp_SENA_entrega_equipo.xlsx` | Base con las 20 pruebas base entregadas (`UNIT-001` a `UNIT-020`) | Repositorio |
+| `docs/pruebas/Plan_de_Pruebas_PlomApp_SENA_entrega_equipo.xlsx` | Base con las 40 pruebas base entregadas (`UNIT-001` a `UNIT-040`) | Repositorio |
 | `docs/.interno/Plan_de_Pruebas_PlomApp_SENA.xlsx` | Original con los 470 casos de regresión | Local, ignorado por Git |
 | `informe_entrega.xlsx` | Informe generado por el pipeline | Artefacto de GitHub Actions |
 

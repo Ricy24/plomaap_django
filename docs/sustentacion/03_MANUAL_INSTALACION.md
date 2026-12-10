@@ -157,7 +157,7 @@ Respuesta esperada:
 python -m pytest -m unit -q
 ```
 
-Esperado: `497 passed, 34 deselected`.
+Esperado: `517 passed, 34 deselected`.
 
 ---
 
@@ -186,7 +186,7 @@ python manage.py runserver 0.0.0.0:5000
 - [ ] `python manage.py migrate --check` sin pendientes.
 - [ ] `docker ps` muestra `plomapp-postgres-pgvector` como `Up`.
 - [ ] `/api/health` devuelve `database: connected`.
-- [ ] `pytest -m unit -q` termina en `497 passed`.
+- [ ] `pytest -m unit -q` termina en `517 passed`.
 - [ ] El login de prueba devuelve un token.
 - [ ] `python manage.py runserver` no muestra errores en consola.
 

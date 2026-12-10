@@ -17,7 +17,7 @@ REST, una métrica objetiva, una meta y una evidencia verificable.
 
 | # | Característica ISO 25010 | Subcaracterísticas priorizadas | Métrica | Meta | Valor actual | Evidencia |
 |---|---|---|---|---|---|---|
-| 1 | **Adecuación funcional** | Completitud, corrección, pertinencia | Casos funcionales aprobados / total | ≥ 98 % | **497/497 unitarios + 34/34 integración/contrato (en CI con PostgreSQL)** | `pytest -m unit -q`; `TESTING.md` |
+| 1 | **Adecuación funcional** | Completitud, corrección, pertinencia | Casos funcionales aprobados / total | ≥ 98 % | **517/517 unitarios + 34/34 integración/contrato (en CI con PostgreSQL)** | `pytest -m unit -q`; `TESTING.md` |
 | 2 | **Eficiencia de desempeño** | Comportamiento temporal, utilización de recursos | Tiempo de respuesta p95 en `/api/health` y login | < 500 ms | **No instrumentado formalmente**; se mide con `curl -w` (ver §3.2) | Health checks; dashboard HAProxy |
 | 3 | **Compatibilidad** | Coexistencia, interoperabilidad | Motores de BD soportados; clientes que consumen el contrato | 3 motores; frontend sin cambios | **SQLite, PostgreSQL 17 + pgvector y MySQL 8.4** | `pruebas.yml` jobs `unit-sqlite`, `unit-postgres`, `unit-mysql` |
 | 4 | **Usabilidad** | Capacidad de aprendizaje, operabilidad | Existencia de manuales y documentación de API | 3 manuales + README + guía de pruebas | **Cumple** | `docs/sustentacion/03`, `04`, `05`; `README.md`; `TESTING.md` |
@@ -83,7 +83,7 @@ curl.exe -s -o NUL -w "oracle: %{time_total}s\n" https://lifeosandres.duckdns.or
 
 - **Fórmula:** `pruebas aprobadas / pruebas ejecutadas × 100`.
 - **Meta:** 100 % en `main` para la suite de regresión.
-- **Comando:** `python -m pytest -m unit -q` → `497 passed, 34 deselected`.
+- **Comando:** `python -m pytest -m unit -q` → `517 passed, 34 deselected`.
 
 ### 3.4 Puntaje de mutación
 
@@ -128,7 +128,7 @@ Un cambio no llega a `main` si no pasa:
 | Gate | Job | Criterio |
 |---|---|---|
 | G1 | `calidad` | Compila, ruff limpio, sin pruebas duplicadas, contrato de entregas, Bandit sin hallazgos altos |
-| G2 | `unit-sqlite` | 497 unitarias + cobertura 100 % |
+| G2 | `unit-sqlite` | 517 unitarias + cobertura 100 % |
 | G3 | `unit-postgres` | Suite y entregas en PostgreSQL 17 + pgvector |
 | G4 | `unit-mysql` | Suite y entregas en MySQL 8.4 |
 | G5 | `integration-postgres` | Integración + contrato contra PostgreSQL real |

@@ -19,11 +19,11 @@ Ninguna rama entra a `main` si esos checks fallan.
 .\venv\Scripts\python.exe -m pytest -m unit -q
 ```
 
-Estado actual: **497 casos aprobados** (370 funciones; varias están
-parametrizadas) y **34 casos de integración** deseleccionados. Incluye las 20
+Estado actual: **517 casos aprobados** (390 funciones; varias están
+parametrizadas) y **34 casos de integración** deseleccionados. Incluye las 40
 pruebas base ya entregadas por el equipo y 7 pruebas de `api/utils/rate_limit.py`
 que mantienen la cobertura en 100 %. Las 20 pruebas de la **ronda avanzada**
-todavía no están en el repositorio; cuando se entreguen, la suite sube a 517.
+todavía no están en el repositorio; cuando se entreguen, la suite sube a 537.
 
 ### Cobertura
 
@@ -71,7 +71,7 @@ Cada carpeta de `equipo/` tiene su `LEEME.md` y su contrato:
 .\venv\Scripts\python.exe -m pytest api\tests\unit\equipo -q
 ```
 
-Estado actual: **20 passed** (las 20 pruebas base entregadas). Cada archivo
+Estado actual: **40 passed** (las 40 pruebas base entregadas). Cada archivo
 contiene exactamente 10 pruebas y se puede ejecutar por separado.
 
 El pipeline verifica además:
@@ -93,7 +93,7 @@ El pipeline verifica además:
 
 | Archivo | Contenido | Visibilidad |
 |---|---|---|
-| `docs/pruebas/Plan_de_Pruebas_PlomApp_SENA_entrega_equipo.xlsx` | 20 pruebas base (`UNIT-001` a `UNIT-020`) | Repositorio |
+| `docs/pruebas/Plan_de_Pruebas_PlomApp_SENA_entrega_equipo.xlsx` | 40 pruebas base (`UNIT-001` a `UNIT-040`) | Repositorio |
 | `docs/.interno/Plan_de_Pruebas_PlomApp_SENA.xlsx` | 470 casos de regresión | Local, ignorado por Git |
 | `informe_entrega.xlsx` | Informe generado por el pipeline | Artefacto de GitHub Actions |
 

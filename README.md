@@ -4,7 +4,7 @@
 ![Django](https://img.shields.io/badge/Django-6.1.2-092E20?logo=django&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-336791?logo=postgresql&logoColor=white)
 ![pgvector](https://img.shields.io/badge/pgvector-0.8.6-16a34a)
-![Tests](https://img.shields.io/badge/tests-497%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-517%20passing-brightgreen)
 ![Coverage](https://img.shields.io/badge/coverage-100%25-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Deploy](https://img.shields.io/badge/deploy-Vercel%20%2B%20AWS-orange)
@@ -312,10 +312,10 @@ Remove-Item Env:TEST_USE_CONFIGURED_DB
 
 Estado actual:
 
-- **497 casos unitarios aprobados** (370 funciones, varias parametrizadas):
-  477 de regresión + **20 de la entrega base**.
+- **517 casos unitarios aprobados** (390 funciones, varias parametrizadas):
+  477 de regresión + **40 de la entrega base**.
 - **20 pruebas avanzadas pendientes** (5 por integrante). Cuando se entreguen,
-  la suite sube a 517.
+  la suite sube a 537.
 - **100 % de cobertura** sobre `api/utils` + `api/services`: 1243 sentencias,
   0 sin cubrir. El pipeline falla si baja.
 - SQLite, PostgreSQL 17 + pgvector y MySQL 8.4 se prueban en CI.
@@ -353,8 +353,8 @@ Contratos y estado:
 
 Evidencia:
 
-- `docs/pruebas/Plan_de_Pruebas_PlomApp_SENA_entrega_equipo.xlsx`: 20 pruebas
-  base (`UNIT-001` a `UNIT-020`), versionada.
+- `docs/pruebas/Plan_de_Pruebas_PlomApp_SENA_entrega_equipo.xlsx`: 40 pruebas
+  base (`UNIT-001` a `UNIT-040`), versionada.
 - `docs/.interno/Plan_de_Pruebas_PlomApp_SENA.xlsx`: 470 casos de regresión,
   **local e ignorado por Git**.
 - `informe_entrega.xlsx`: lo genera el pipeline con las rondas aprobadas.

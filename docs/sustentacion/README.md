@@ -56,7 +56,7 @@ curl.exe -s http://localhost:5000/api/health
 - [ ] Diagrama UML de despliegue abierto (`docs/despliegue/diagrama_despliegue.svg`).
 - [ ] Health checks de Vercel, AWS y Oracle respondiendo.
 - [ ] Dashboard HAProxy con los dos backends `UP`.
-- [ ] `pytest -m unit -q` → `497 passed`.
+- [ ] `pytest -m unit -q` → `517 passed`.
 - [ ] `coverage report` → `100 %`.
 - [ ] Una ejecución de **Migraciones** o **Despliegue** en verde.
 - [ ] `git log --oneline --graph` y una PR.
